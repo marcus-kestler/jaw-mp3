@@ -1,0 +1,13 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "jaw-mp3",
+  "version-string": "1.0.0",
+  "description": "Windows dependency. macOS/Linux take libmp3lame from the system (Homebrew/apt) and never read this file.",
+  "builtin-baseline": "40f3c709db80acf154ac4b17a1f83c564ebd022e",
+  "dependencies": [
+    {
+      "$comment": "Build with the default x64-windows triplet, not x64-windows-static: consumers deploy libmp3lame.dll beside this executable.",
+      "name": "mp3lame"
+    }
+  ]
+}
