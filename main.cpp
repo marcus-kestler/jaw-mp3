@@ -36,7 +36,7 @@
 namespace
 {
 
-constexpr const char* kVersion = "1.0.0";
+constexpr const char* kVersion = "1.0.1";
 
 // Frames per encode call. Matches the block size the caller was using when this
 // ran in-process, so the sequence of lame_encode_buffer_ieee_float calls — and
@@ -288,6 +288,33 @@ int main (int argc, char** argv)
     {
         fail ("Could not write final MP3 frame.");
         return 11;
+    }
+
+    // Overwrite the leading placeholder frame with the Xing/Info tag.
+    //
+    // Not optional. LAME reserves that frame during encoding and expects the caller to
+    // fill it in afterwards (this is what lame_mp3_tags_fid does for FILE* callers).
+    // Skip it and the file ships with an empty first frame and no duration table, so a
+    // decoder has to guess the length from the first frame's bitrate — meaningless for
+    // VBR, where it came out 16% short, and the resulting over-read makes the decoder
+    // seek, which without a table splices the stream and audibly clicks.
+    std::vector<unsigned char> tag (16384);
+    const size_t tagSize = lame_get_lametag_frame (lame, tag.data(), tag.size());
+
+    if (tagSize > tag.size())
+    {
+        fail ("The MP3 header frame did not fit its buffer.");
+        return 13;
+    }
+
+    if (tagSize > 0)
+    {
+        out.seekp (0, std::ios::beg);
+        if (! out.write (reinterpret_cast<const char*> (tag.data()), (std::streamsize) tagSize))
+        {
+            fail ("Could not write the MP3 header frame.");
+            return 14;
+        }
     }
 
     out.flush();
